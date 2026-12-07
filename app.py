@@ -1,6 +1,5 @@
 
 
-import os
 import threading
 import time
 
@@ -289,7 +288,6 @@ st.markdown(
 # API endpoints
 WIKIDATA_URL = "https://www.wikidata.org/w/api.php"
 WIKIPEDIA_URL = "https://en.wikipedia.org/w/api.php"
-FOURSQUARE_SEARCH_URL = "https://api.foursquare.com/v3/places/search"
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
 
 ACTIVITY_SEARCH_TERMS = {
@@ -736,84 +734,6 @@ def filter_restaurants_for_budget(places, budget):
     return diversify_restaurants(matching, budget)
 
 
-def get_foursquare_places(
-    lat,
-    lon,
-    query,
-    api_key,
-    kind="activity",
-    activity_category=None,
-):
-    response = requests.get(
-        FOURSQUARE_SEARCH_URL,
-        params={
-            "ll": f"{lat},{lon}",
-            "radius": 10000,
-            "query": query,
-            "limit": 10,
-            "fields": (
-                "fsq_id,name,categories,location,distance,link,"
-                "rating,price,website,description"
-            ),
-        },
-        headers={
-            "Accept": "application/json",
-            "Authorization": api_key,
-        },
-        timeout=20,
-    )
-    response.raise_for_status()
-
-    places = []
-    for result in response.json().get("results", []):
-        categories = [
-            category.get("name", "")
-            for category in result.get("categories", [])
-        ]
-        if query.casefold() in ACTIVITY_SEARCH_VARIANTS["Shopping"]:
-            shopping_terms = (
-                result.get("name", "") + " " + " ".join(categories)
-            ).casefold()
-            if not any(
-                term in shopping_terms
-                for term in (
-                    "mall",
-                    "shopping center",
-                    "shopping centre",
-                    "centre commercial",
-                    "department store",
-                    "grand magasin",
-                )
-            ):
-                continue
-
-        places.append({
-            "fsq_id": result.get("fsq_id"),
-            "name": result.get("name", "Place"),
-            "description": result.get("description", ""),
-            "source": "Foursquare",
-            "categories": categories,
-            "activity_categories": (
-                [activity_category] if activity_category else []
-            ),
-            "address": result.get("location", {}).get(
-                "formatted_address", ""
-            ),
-            "rating": result.get("rating"),
-            "price": (
-                result.get("price")
-                if isinstance(result.get("price"), (int, float))
-                else None
-            ),
-            "fee": None,
-            "charge": None,
-            "website": result.get("website"),
-            "kind": kind,
-        })
-
-    return places
-
-
 def activity_description(place):
     description = (place.get("description") or "").strip()
     if description:
@@ -933,29 +853,7 @@ with st.sidebar:
         '<div class="sidebar-brand">✦ Wanderly</div>',
         unsafe_allow_html=True,
     )
-    st.markdown("### Richer place cards")
-    st.markdown(
-        "Free OpenStreetMap recommendations work without a key. Add a "
-        "Foursquare Places key for ratings and extra venue details."
-    )
-    st.caption(
-        "Paste a key below or set `FOURSQUARE_API_KEY` before starting the app."
-    )
-    st.markdown(
-        "[Get a Foursquare API key](https://foursquare.com/developers/)"
-    )
-    foursquare_api_key = st.text_input(
-        "Foursquare Places API key",
-        value=os.getenv("FOURSQUARE_API_KEY", ""),
-        type="password",
-        help=(
-            "Optional. This key is sent to Foursquare to retrieve venue "
-            "ratings and details."
-        ),
-    )
-    st.caption(
-        "Leave this blank to plan with free OpenStreetMap recommendations."
-    )
+    st.caption("Free place recommendations. No API key required.")
 
 with st.container(border=True, key="trip-input-panel"):
     st.markdown(
@@ -1043,53 +941,6 @@ if generate_itinerary:
 
                 else:
                     lat, lon = coordinates
-
-                    foursquare_places = []
-                    foursquare_restaurants = []
-                    if foursquare_api_key:
-                        try:
-                            for activity in activities:
-                                for query in ACTIVITY_SEARCH_VARIANTS.get(
-                                    activity,
-                                    (ACTIVITY_SEARCH_TERMS[activity],),
-                                ):
-                                    foursquare_places.extend(
-                                        get_foursquare_places(
-                                            lat,
-                                            lon,
-                                            query,
-                                            foursquare_api_key,
-                                            activity_category=activity,
-                                        )
-                                    )
-                            if include_restaurants:
-                                if budget == "Strict budget":
-                                    for query, _, _ in STRICT_RESTAURANT_SEARCHES:
-                                        foursquare_restaurants.extend(
-                                            get_foursquare_places(
-                                                lat,
-                                                lon,
-                                                query,
-                                                foursquare_api_key,
-                                                "restaurant",
-                                            )
-                                        )
-                                else:
-                                    foursquare_restaurants = get_foursquare_places(
-                                        lat,
-                                        lon,
-                                        "restaurant",
-                                        foursquare_api_key,
-                                        "restaurant",
-                                    )
-                        except requests.RequestException as error:
-                            st.warning(
-                                "Foursquare recommendations could not be "
-                                f"loaded: {error}. Using free "
-                                "OpenStreetMap results instead."
-                            )
-                            foursquare_places = []
-                            foursquare_restaurants = []
 
                     openstreetmap_places = []
                     for activity in activities:
@@ -1204,8 +1055,7 @@ if generate_itinerary:
                                 f"{name}|{address}"
                                 if address
                                 else (
-                                    place.get("fsq_id")
-                                    or place.get("url")
+                                    place.get("url")
                                     or name
                                 )
                             )
@@ -1225,13 +1075,9 @@ if generate_itinerary:
                         return list(unique.values())
 
                     matching_places = unique_places(
-                        foursquare_places
-                        + osm_activities
-                        + matching_wikipedia_places
+                        osm_activities + matching_wikipedia_places
                     )
-                    restaurants = unique_places(
-                        foursquare_restaurants + osm_restaurants
-                    )
+                    restaurants = unique_places(osm_restaurants)
                     matching_places = filter_activities_for_budget(
                         matching_places,
                         budget,

@@ -28,8 +28,7 @@ Transportation Planning: Users will be able to organize transportation informati
 
 The planner uses a full-screen scenic background with a dark readability
 overlay, a navy-and-teal palette, translucent itinerary cards, and responsive
-side-by-side trip inputs. Optional Foursquare ratings and API-key guidance
-lives in the sidebar.
+side-by-side trip inputs.
 
 ## Assignment 2 Updates
 
@@ -57,9 +56,9 @@ The app uses the free [OpenStreetMap Nominatim Search API](https://nominatim.org
 to find activities and restaurants near the destination without a key.
 Results are cached and distributed across trip days; listings depend on
 OpenStreetMap coverage for the selected area. The app links to the required
-OpenStreetMap attribution. Place cards show details, ratings, and pricing when
-available, without an image gallery. Foursquare ratings and additional details
-require a key.
+OpenStreetMap attribution. Place cards show available descriptions, addresses,
+and pricing information without requiring an API key or displaying an image
+gallery. Ratings and photos are not provided.
 Activity cards include a short description when available, with a category-
 specific summary otherwise. The **Shopping** activity searches for mapped
 shopping malls, centers, and major department stores, including English and
@@ -77,17 +76,5 @@ recommends sit-down restaurants, rotating among cuisine types when mapped.
 OpenStreetMap tags are community-maintained, so verify fees and restaurant
 style locally; variety depends on local map coverage.
 
-## Optional Foursquare Places recommendations
-
-Foursquare can provide ratings and additional place details when available.
-It is optional; the itinerary still uses OpenStreetMap when no
-Foursquare key is set.
-
-1. Create a Foursquare developer account and obtain a Places API key from
-   the [Foursquare developer portal](https://foursquare.com/developers/).
-2. Set the `FOURSQUARE_API_KEY` environment variable before starting the app,
-   or enter the key in the app's sidebar.
-3. Run the app with `streamlit run app.py`.
-
-Ratings are not part of OpenStreetMap data and appear only when available from
-Foursquare.
+The app does not require third-party API keys. Place search uses OpenStreetMap
+and attraction descriptions use Wikipedia.
