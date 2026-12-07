@@ -22,8 +22,6 @@ Activity Planning: Users will be able to add sightseeing attractions, tours, and
 
 Restaurant Planning: Users will be able to add restaurants and dining reservations to their daily schedules.
 
-Transportation Planning: Users will be able to organize transportation information, including flights, trains, and other travel arrangements
-
 ## Visual experience
 
 The planner uses a full-screen scenic background with a dark readability
